@@ -9,8 +9,8 @@
 //! when stdin closes.
 //!
 //! Options: `base_directory` (string), `resources` (object of base64 strings by the `src` or
-//! `href` that refers to them), `stylesheets` (array of CSS strings), `strict` (bool) and
-//! `title` (string).
+//! `href` that refers to them), `stylesheets` (array of CSS strings), `strict` (bool),
+//! `word_paragraphs` (bool) and `title` (string).
 
 use base64::Engine;
 use serde::{Deserialize, Serialize};
@@ -31,6 +31,7 @@ struct RequestOptions {
     resources: HashMap<String, String>,
     stylesheets: Vec<String>,
     strict: bool,
+    word_paragraphs: bool,
     title: Option<String>,
 }
 
@@ -48,6 +49,7 @@ impl RequestOptions {
             resources,
             stylesheets: self.stylesheets,
             strict: self.strict,
+            word_paragraphs: self.word_paragraphs,
             title: self.title,
         })
     }

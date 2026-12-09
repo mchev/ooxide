@@ -5,7 +5,7 @@ mod worker;
 
 use std::process::ExitCode;
 
-const USAGE: &str = "usage:\n  ooxide render <input.html> -o <output.docx> [--base <directory>] [--stylesheet <file.css>]… [--strict]\n  ooxide worker\n  ooxide --version";
+const USAGE: &str = "usage:\n  ooxide render <input.html> -o <output.docx> [--base <directory>] [--stylesheet <file.css>]… [--strict] [--word-paragraphs]\n  ooxide worker\n  ooxide --version";
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -42,6 +42,7 @@ fn render(arguments: &[String]) -> Result<(), String> {
                 output = arguments.get(index);
             }
             "--strict" => options.strict = true,
+            "--word-paragraphs" => options.word_paragraphs = true,
             "--base" => {
                 index += 1;
                 options.base_directory = arguments.get(index).map(Into::into);

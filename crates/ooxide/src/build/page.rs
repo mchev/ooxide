@@ -364,7 +364,7 @@ fn margin_box(
             TextAlign::Justify => Justification::Both,
             _ => Justification::Left,
         };
-        paragraph.props.line = line_spacing(&style, false);
+        paragraph.props.line = line_spacing(&style, false, builder.document.word_paragraphs);
         paragraph.props.mark = props;
         builder.line_control(&style, &mut paragraph.props);
         blocks.push(Block::Paragraph(paragraph));

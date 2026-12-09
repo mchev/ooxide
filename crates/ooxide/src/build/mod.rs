@@ -61,6 +61,7 @@ pub fn build(html: &str, options: &Options, diagnostics: &mut Diagnostics) -> Do
         diagnostics,
         document: Document {
             page: setup.page,
+            word_paragraphs: options.word_paragraphs,
             ..Document::default()
         },
         flows: Vec::new(),
@@ -380,7 +381,35 @@ impl<'a> Builder<'a> {
     /// Adds a vertical margin of a box to the pending space of the flow.
     pub(crate) fn add_margin(&mut self, margin: LengthPctAuto, style: &ComputedStyle, basis: i32) {
         let twips = self.length_auto(margin, style, basis).unwrap_or(0.0);
-        self.flow().gap.margin(twips);
+        self.margin_before(twips);
+    }
+
+    /// A top margin: collapsed with the pending space like CSS, or added to it when
+    /// paragraphs are a word processor's, whose spaces before and after never collapse.
+    pub(crate) fn margin_before(&mut self, twips: f32) {
+        if self.document.word_paragraphs {
+            self.flow().gap.fix(twips);
+        } else {
+            self.flow().gap.margin(twips);
+        }
+    }
+
+    /// A bottom margin. For a word processor's paragraphs it is the space after the box's
+    /// last paragraph, when the box ends with one written since `start`.
+    fn margin_after(&mut self, twips: f32, start: usize) {
+        if self.document.word_paragraphs {
+            let flow = self.flow();
+            if flow.blocks.len() > start
+                && flow.gap.total() == 0.0
+                && let Some(Block::Paragraph(last)) = flow.blocks.last_mut()
+            {
+                last.props.spacing_after += twips.round() as i32;
+                return;
+            }
+            flow.gap.fix(twips);
+        } else {
+            self.flow().gap.margin(twips);
+        }
     }
 
     fn finish_flow(&mut self) -> Vec<Block> {
@@ -822,7 +851,7 @@ impl<'a> Builder<'a> {
         let padding_bottom = self.length(style.padding[2], style, basis);
 
         self.break_before(style);
-        self.flow().gap.margin(margin_top);
+        self.margin_before(margin_top);
         if border_top + padding_top > 0.0 && !decorated {
             self.flow().gap.fix(border_top + padding_top);
         }
@@ -867,6 +896,21 @@ impl<'a> Builder<'a> {
         self.generated(element, styled.after.as_ref(), &inline);
         self.flush();
         self.flow().first_letter = None;
+        // A browser gives an empty paragraph no height; in a word processor it is a blank line.
+        if self.document.word_paragraphs
+            && matches!(
+                element.value().name(),
+                "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6"
+            )
+            && self.flow().blocks.len() == start
+        {
+            let mut props = self.paragraph_props(false);
+            props.mark = self.run_props(style, &inline);
+            self.flow().blocks.push(Block::Paragraph(Paragraph {
+                props,
+                content: Vec::new(),
+            }));
+        }
 
         self.boxes.pop();
         // A list item without content still shows its marker.
@@ -881,7 +925,7 @@ impl<'a> Builder<'a> {
         if border_bottom + padding_bottom > 0.0 && !decorated {
             self.flow().gap.fix(border_bottom + padding_bottom);
         }
-        self.flow().gap.margin(margin_bottom);
+        self.margin_after(margin_bottom, start);
         self.break_after(style, start);
     }
 
@@ -1440,7 +1484,7 @@ impl<'a> Builder<'a> {
                 }
                 _ => Justification::Left,
             },
-            line: line_spacing(style, has_images),
+            line: line_spacing(style, has_images, self.document.word_paragraphs),
             rtl: style.rtl,
             mark: self.run_props(
                 style,
@@ -1948,9 +1992,14 @@ pub(crate) fn border_line(
 
 /// CSS `line-height` as Word line spacing: a multiple of the font's own line height, so that
 /// it follows the font size when the text is edited.
-fn line_spacing(style: &ComputedStyle, has_images: bool) -> Option<LineSpacing> {
+/// For a word processor's paragraphs a unitless `line-height` is already that multiple, as
+/// in Word's and Google Docs' "1.15" line spacing.
+fn line_spacing(style: &ComputedStyle, has_images: bool, word: bool) -> Option<LineSpacing> {
     let ratio = match style.line_height {
         LineHeight::Normal => return None,
+        LineHeight::Number(number) if word => {
+            return Some(LineSpacing::Auto(((number * 240.0).round() as i32).max(60)));
+        }
         LineHeight::Number(number) => number,
         LineHeight::Px(px) => {
             if style.font_size <= 0.0 {

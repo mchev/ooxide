@@ -107,7 +107,9 @@ impl Writer<'_> {
         if props.rtl {
             out.push_str("<w:bidi/>");
         }
-        if props.spacing_before != 0 || props.spacing_after != 0 || props.line.is_some() {
+        let explicit = self.document.word_paragraphs;
+        if explicit || props.spacing_before != 0 || props.spacing_after != 0 || props.line.is_some()
+        {
             let _ = write!(
                 out,
                 r#"<w:spacing w:before="{}" w:after="{}""#,
@@ -121,6 +123,7 @@ impl Writer<'_> {
                 Some(LineSpacing::Exact(line)) => {
                     let _ = write!(out, r#" w:line="{line}" w:lineRule="exact""#);
                 }
+                None if explicit => out.push_str(r#" w:line="240" w:lineRule="auto""#),
                 None => {}
             }
             out.push_str("/>");
@@ -135,7 +138,8 @@ impl Writer<'_> {
                     .get(level as usize)
             })
             .map(|level| level.hanging);
-        if props.indent_left != 0
+        if explicit
+            || props.indent_left != 0
             || props.indent_right != 0
             || props.indent_first != 0
             || hanging.is_some()
@@ -155,11 +159,13 @@ impl Writer<'_> {
                 None if props.indent_first < 0 => {
                     let _ = write!(out, r#" w:hanging="{}""#, -props.indent_first);
                 }
+                None if explicit => out.push_str(r#" w:firstLine="0""#),
                 None => {}
             }
             out.push_str("/>");
         }
         match props.align {
+            Justification::Left if explicit => out.push_str(r#"<w:jc w:val="left"/>"#),
             Justification::Left => {}
             Justification::Center => out.push_str(r#"<w:jc w:val="center"/>"#),
             Justification::Right => out.push_str(r#"<w:jc w:val="right"/>"#),

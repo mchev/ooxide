@@ -25,6 +25,63 @@ fn adjoining_vertical_margins_collapse_into_paragraph_spacing() {
 }
 
 #[test]
+fn word_paragraphs_keep_margins_line_height_and_defaults_as_written() {
+    let options = ooxide::Options {
+        word_paragraphs: true,
+        ..ooxide::Options::default()
+    };
+    let rendered = render_with(
+        r#"<body style="margin:0"><p style="margin:0 0 4pt;line-height:1.15;text-indent:0;text-align:left">A</p><p style="margin:8pt 0 4pt">B</p></body>"#,
+        &options,
+    );
+
+    let body = rendered.body();
+    // margin-bottom is the space after A and margin-top the space before B: nothing collapses.
+    // A unitless line-height is a multiple of single spacing: 1.15 × 240.
+    assert!(
+        body.contains(r#"<w:spacing w:before="0" w:after="80" w:line="276" w:lineRule="auto"/>"#),
+        "{body}"
+    );
+    assert!(
+        body.contains(r#"<w:spacing w:before="160" w:after="80" w:line="240" w:lineRule="auto"/>"#),
+        "{body}"
+    );
+    // Defaults are written, so that a template's default paragraph style cannot override them.
+    assert!(
+        body.contains(r#"<w:ind w:left="0" w:right="0" w:firstLine="0"/><w:jc w:val="left"/>"#),
+        "{body}"
+    );
+}
+
+#[test]
+fn word_paragraphs_keep_an_empty_paragraph_as_a_blank_line() {
+    let html = r#"<body style="margin:0"><p>A</p><p style="margin:0 0 10pt;font-size:12pt"></p><p>B</p></body>"#;
+    let word = render_with(
+        html,
+        &ooxide::Options {
+            word_paragraphs: true,
+            ..ooxide::Options::default()
+        },
+    );
+    let body = word.body();
+    assert_eq!(count(body, "<w:p>") + count(body, "<w:p "), 3, "{body}");
+    // The blank line keeps its own spacing and the size of its font.
+    assert!(
+        body.contains(r#"<w:spacing w:before="0" w:after="200""#),
+        "{body}"
+    );
+    assert!(body.contains(r#"<w:sz w:val="24"/>"#), "{body}");
+
+    let browser = render(html);
+    let browser = browser.body();
+    assert_eq!(
+        count(browser, "<w:p>") + count(browser, "<w:p "),
+        2,
+        "{browser}"
+    );
+}
+
+#[test]
 fn a_decorated_box_of_text_becomes_a_bordered_shaded_paragraph() {
     let rendered = render(
         r#"<body style="margin:0"><div style="border:1px solid #f00;padding:8px;background:#eee">Boxed</div></body>"#,

@@ -44,7 +44,7 @@ pub fn table(builder: &mut Builder<'_>, element: ElementRef<'_>, styled: Styled)
     let margin_top = builder
         .length_auto(style.margin[0], &style, basis)
         .unwrap_or(0.0);
-    builder.flow().gap.margin(margin_top);
+    builder.margin_before(margin_top);
 
     // Captions above the table are paragraphs before it.
     let mut captions_after = Vec::new();

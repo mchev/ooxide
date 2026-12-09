@@ -35,6 +35,13 @@ pub struct Options {
     pub strict: bool,
     /// The document title, when the HTML has no `<title>`.
     pub title: Option<String>,
+    /// Paragraphs as a word processor sees them rather than as a browser lays them out:
+    /// margins are not collapsed (`margin-top` is the space before the paragraph,
+    /// `margin-bottom` the space after it), a unitless `line-height` is a multiple of single
+    /// spacing, and spacing, indents and alignment are always written, so that the
+    /// paragraphs keep their form when they are inserted into a document whose default
+    /// paragraph style differs.
+    pub word_paragraphs: bool,
 }
 
 /// A rendered document.

@@ -27,6 +27,8 @@ pub struct Document {
     /// Some text hyphenates automatically: Word turns it on for the whole document, and the
     /// paragraphs that do not hyphenate opt out.
     pub hyphenation: bool,
+    /// See [`crate::Options::word_paragraphs`].
+    pub word_paragraphs: bool,
 }
 
 /// What Word shows in File > Info besides the title, from the `<meta>` elements.
