@@ -103,6 +103,8 @@ jobs:
           path: dist
           merge-multiple: true
       - run: cd dist && sha256sum ooxide-* > SHA256SUMS && cat SHA256SUMS
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes
+      # The Python wheels' workflow may create the release first: then upload to it.
+      - run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes             || gh release upload "$GITHUB_REF_NAME" dist/* --clobber
         env:
           GH_TOKEN: ${{ github.token }}

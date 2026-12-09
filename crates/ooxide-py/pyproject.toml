@@ -1,0 +1,22 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "ooxide"
+description = "Modern HTML and CSS to editable Word DOCX, by a native Rust engine"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+dynamic = ["version"]
+classifiers = [
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: Implementation :: CPython",
+]
+
+[project.urls]
+Repository = "https://github.com/mchev/ooxide"
+
+[tool.maturin]
+python-source = "python"
+module-name = "ooxide._ooxide"
